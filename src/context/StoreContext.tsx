@@ -2,11 +2,15 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { CartItem, OrderRecord, Product, StoreSettings } from "@/lib/types";
+import type { AuthUser } from "@/lib/user-auth";
 import { DEFAULT_SETTINGS, PRODUCTS } from "@/lib/catalog";
 
 interface StoreContextValue {
   products: Product[];
   settings: StoreSettings;
+  user: AuthUser | null;
+  isAdmin: boolean;
+  signOut: () => Promise<void>;
   cart: CartItem[];
   cartCount: number;
   bagPulse: number;
@@ -51,6 +55,8 @@ function makeCartKey(productId: string, fallPico: boolean, kuchuTassels: boolean
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -62,11 +68,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [bagPulse, setBagPulse] = useState(0);
   const hydratedRef = React.useRef(false);
 
-  // Sync live products & store settings from the database API
+  // Sync live products, store settings, and signed-in Google user
   useEffect(() => {
     let active = true;
-    Promise.all([fetch("/api/products"), fetch("/api/settings")])
-      .then(async ([pRes, sRes]) => {
+    Promise.all([fetch("/api/products"), fetch("/api/settings"), fetch("/api/auth/me")])
+      .then(async ([pRes, sRes, uRes]) => {
         if (!active) return;
         if (pRes.ok) {
           const pd = await pRes.json();
@@ -76,6 +82,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const sd = await sRes.json();
           if (sd.settings) setSettings(sd.settings);
         }
+        if (uRes.ok) {
+          const ud = await uRes.json();
+          if (ud.authenticated && ud.user) {
+            setUser(ud.user);
+            setIsAdmin(Boolean(ud.isAdmin));
+          }
+        }
       })
       .catch(() => {
         // fallback to static defaults
@@ -83,6 +96,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await fetch("/api/auth/me", { method: "DELETE" });
+    setUser(null);
+    setIsAdmin(false);
   }, []);
 
   // Hydrate persisted bag, wishlist, and orders safely on mount BEFORE any save runs
@@ -310,6 +329,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       products,
       settings,
+      user,
+      isAdmin,
+      signOut,
       cart,
       cartCount,
       bagPulse,
@@ -343,6 +365,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [
       products,
       settings,
+      user,
+      isAdmin,
+      signOut,
       cart,
       cartCount,
       bagPulse,

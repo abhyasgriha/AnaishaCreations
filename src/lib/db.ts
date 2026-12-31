@@ -53,6 +53,11 @@ async function ensureD1Schema(d1: D1DatabaseLike) {
       id INTEGER PRIMARY KEY CHECK (id = 1), settings_json TEXT NOT NULL,
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+      picture TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_login_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
   ];
   for (const sql of statements) {
     await d1.prepare(sql).run();
@@ -355,6 +360,41 @@ export async function dbUpdateOrder(
   if (patch.paymentStatus) order.paymentStatus = patch.paymentStatus;
   await writeLocalDb(db);
   return order;
+}
+
+export async function dbGetOrdersByEmail(email: string): Promise<OrderRecord[]> {
+  const clean = email.trim().toLowerCase();
+  if (!clean) return [];
+  const d1 = await getD1();
+  if (d1) {
+    const { results } = await d1
+      .prepare("SELECT * FROM orders WHERE lower(email) = ? ORDER BY created_at DESC LIMIT 50")
+      .bind(clean)
+      .all();
+    return (results || []).map(rowToOrder);
+  }
+  const db = await readLocalDb();
+  return db.orders.filter((o) => (o.email || "").toLowerCase() === clean);
+}
+
+export async function dbUpsertUser(user: {
+  id: string;
+  email: string;
+  name: string;
+  picture?: string;
+}): Promise<void> {
+  const d1 = await getD1();
+  if (d1) {
+    await d1
+      .prepare(
+        `INSERT INTO users (id, email, name, picture, created_at, last_login_at)
+         VALUES (?, ?, ?, ?, datetime('now'), datetime('now'))
+         ON CONFLICT(email) DO UPDATE SET
+           name=excluded.name, picture=excluded.picture, last_login_at=datetime('now')`
+      )
+      .bind(user.id, user.email.toLowerCase(), user.name, user.picture ?? null)
+      .run();
+  }
 }
 
 // --- Store Settings ---

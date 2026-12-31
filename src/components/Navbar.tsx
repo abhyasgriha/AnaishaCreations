@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Heart, Menu, Moon, Search, ShoppingBag, Sun, X } from "lucide-react";
+import { Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { SPRING_SNAPPY, SPRING_UI } from "@/lib/apple-motion";
 
@@ -34,7 +34,7 @@ export function AcSeal({ size = 32 }: { size?: number }) {
 }
 
 export function Navbar() {
-  const { cartCount, bagPulse, openCart, openSearch, wishlist } = useStore();
+  const { cartCount, bagPulse, openCart, openSearch, wishlist, user } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [scrolled, setScrolled] = useState(false);
@@ -175,6 +175,25 @@ export function Navbar() {
               )}
             </Link>
 
+            <Link
+              href="/account"
+              aria-label={user ? `Account (${user.name})` : "Sign in with Google"}
+              title={user ? user.name : "Sign in with Google"}
+              className="hidden sm:flex btn-tactile h-9 px-2.5 rounded-full items-center gap-1.5 text-xs font-medium text-ink/85 hover:text-sindoor hover:bg-ink/6"
+            >
+              {user?.picture ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={user.picture}
+                  alt={user.name}
+                  className="w-6 h-6 rounded-full object-cover border border-zari/50"
+                />
+              ) : (
+                <User className="w-4 h-4" />
+              )}
+              <span className="hidden xl:inline">{user ? user.name.split(" ")[0] : "Sign in"}</span>
+            </Link>
+
             <button
               type="button"
               onClick={openCart}
@@ -228,7 +247,7 @@ export function Navbar() {
                 </button>
               </div>
               <nav className="flex-1 p-4 space-y-1">
-                {[{ href: "/", label: "Boutique Home" }, ...NAV_LINKS, { href: "/contact", label: "Contact & Concierge" }].map(
+                {[{ href: "/", label: "Boutique Home" }, ...NAV_LINKS, { href: "/account", label: "My Account / Google Sign-In" }, { href: "/contact", label: "Contact & Concierge" }].map(
                   (l) => (
                     <Link
                       key={l.href}

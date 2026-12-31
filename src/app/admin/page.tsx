@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { OrderRecord, Product, StoreSettings, WeaveCategory } from "@/lib/types";
 import { formatINR, WEAVE_CATEGORIES } from "@/lib/catalog";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
 type Tab = "orders" | "products" | "settings";
 
@@ -222,6 +223,19 @@ export default function AdminPage() {
               Only allowlisted owner email addresses can sign in to manage orders, inventory, and
               pricing.
             </p>
+          </div>
+
+          <div className="space-y-4">
+            <GoogleSignInButton
+              next="/admin"
+              label="Continue with Google (Owner)"
+              className="w-full"
+            />
+            <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.18em] text-muted">
+              <span className="flex-1 h-px bg-line" />
+              <span>or password</span>
+              <span className="flex-1 h-px bg-line" />
+            </div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">

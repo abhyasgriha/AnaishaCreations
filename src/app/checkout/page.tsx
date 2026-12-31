@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { buildWhatsAppUrl, formatINR } from "@/lib/catalog";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import type { OrderRecord } from "@/lib/types";
 
 export default function CheckoutPage() {
@@ -29,6 +30,7 @@ export default function CheckoutPage() {
     applyPromo,
     grandTotal,
     settings,
+    user,
     clearCart,
     saveOrder,
   } = useStore();
@@ -36,6 +38,15 @@ export default function CheckoutPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      queueMicrotask(() => {
+        setName((prev) => prev || user.name);
+        setEmail((prev) => prev || user.email);
+      });
+    }
+  }, [user]);
   const [city, setCity] = useState("");
   const [pincode, setPincode] = useState("");
   const [address, setAddress] = useState("");
@@ -250,7 +261,16 @@ export default function CheckoutPage() {
           onSubmit={handleSubmit}
           className="lg:col-span-7 min-w-0 glass-panel p-5 sm:p-8 space-y-6"
         >
-          <h2 className="font-serif text-2xl font-semibold text-ink">1. Delivery Details</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-serif text-2xl font-semibold text-ink">1. Delivery Details</h2>
+            {!user && (
+              <GoogleSignInButton
+                next="/checkout"
+                label="Auto-fill with Google"
+                className="h-9 px-3.5 text-xs"
+              />
+            )}
+          </div>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-muted mb-1.5">Full Name *</label>
