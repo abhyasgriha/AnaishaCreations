@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "anaisha-creations",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "anaisha-creations-db",
+      "database_id": "a3e1b785-c07e-4c28-85a1-97064f904699"
+    }
+  ],
+  "vars": {
+    "ADMIN_ALLOWED_EMAILS": "abhyasgriha@gmail.com"
+  },
+  "routes": [
+    {
+      "pattern": "anaishacreations.hazariventures.com",
+      "custom_domain": true
+    }
+  ]
+}
